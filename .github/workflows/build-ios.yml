@@ -1,0 +1,80 @@
+name: Build iOS Debug (Unsigned IPA)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Build Tauri v2 iOS Unsigned IPA (gratuit / sideload)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Rust stable & iOS ARM64 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+
+      - name: Install Node dependencies
+        run: npm install
+
+      - name: Build Web frontend
+        run: npm run build
+
+      - name: Initialize Tauri iOS project (if missing)
+        run: test -d src-tauri/gen/apple || npx tauri ios init --ci
+
+      - name: Compile unsigned iOS .app (sans compte Apple payant)
+        run: |
+          PROJ=$(find src-tauri/gen/apple -maxdepth 1 -name "*.xcodeproj" | head -n 1)
+          test -n "$PROJ"
+          SCHEME=$(xcodebuild -list -project "$PROJ" -json | jq -r '.project.schemes[] | select(endswith("_iOS"))' | head -n 1)
+          test -n "$SCHEME"
+          echo "Projet Xcode : $PROJ | Scheme : $SCHEME"
+          xcodebuild \
+            -project "$PROJ" \
+            -scheme "$SCHEME" \
+            -configuration debug \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$PWD/build-ios-derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package app-ios-unsigned.ipa
+        run: |
+          mkdir -p build-output/Payload
+          APP_DIR=$(find "$PWD/build-ios-derived/Build/Products" -name "*.app" -type d | head -n 1)
+          if [ -z "$APP_DIR" ]; then
+            echo "Erreur : aucun bundle .app généré."
+            exit 1
+          fi
+          echo "Bundle trouvé : $APP_DIR"
+          cp -R "$APP_DIR" build-output/Payload/
+          (cd build-output && zip -qr app-ios-unsigned.ipa Payload)
+          ls -lh build-output/app-ios-unsigned.ipa
+
+      - name: Upload Unsigned iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-ios-unsigned-ipa
+          path: build-output/app-ios-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

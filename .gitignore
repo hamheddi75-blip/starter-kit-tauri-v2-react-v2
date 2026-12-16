@@ -1,0 +1,23 @@
+# Dépendances & build web
+node_modules/
+dist/
+dist-ssr/
+
+# Artefacts Rust & projets mobiles générés
+src-tauri/target/
+src-tauri/gen/
+build-output/
+build-ios-derived/
+
+# Secrets & signatures mobiles (ne jamais commiter !)
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+keystore.properties
+
+# Système / IDE
+.DS_Store
+Thumbs.db

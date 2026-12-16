@@ -1,0 +1,37 @@
+{
+  "name": "cefisi-tauri-v2-react-starter",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Starter Kit CDA CEFISI : Vite + React 19 + TypeScript + Tauri v2 (Desktop, Android APK & iOS IPA via GitHub Actions)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 1420 --strictPort",
+    "build": "tsc && vite build",
+    "preview": "vite preview --port 1420",
+    "tauri": "tauri",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:apk:arm64": "tauri android build --target aarch64 --debug --apk",
+    "android:apk": "tauri android build --debug --apk",
+    "ios:init": "tauri ios init",
+    "ios:dev": "tauri ios dev --open",
+    "icons:generate": "tauri icon src-tauri/icons/app-icon.png"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.1.1",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "@tauri-apps/plugin-fs": "^2.0.0",
+    "@tauri-apps/plugin-notification": "^2.0.0",
+    "@tauri-apps/plugin-store": "^2.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}

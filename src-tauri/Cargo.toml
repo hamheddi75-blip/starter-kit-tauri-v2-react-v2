@@ -1,0 +1,22 @@
+[package]
+name = "cefisi_starter"
+version = "0.2.0"
+description = "Starter Kit CEFISI CDA - React + Tauri v2"
+authors = ["CEFISI CDA"]
+edition = "2021"
+
+[lib]
+name = "cefisi_starter_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-store = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
