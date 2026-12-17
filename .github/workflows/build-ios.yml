@@ -38,37 +38,27 @@ jobs:
         run: test -d src-tauri/gen/apple || npx tauri ios init --ci
 
       - name: Compile unsigned iOS .app (sans compte Apple payant)
-        run: |
-          PROJ=$(find src-tauri/gen/apple -maxdepth 1 -name "*.xcodeproj" | head -n 1)
-          test -n "$PROJ"
-          SCHEME=$(xcodebuild -list -project "$PROJ" -json | jq -r '.project.schemes[] | select(endswith("_iOS"))' | head -n 1)
-          test -n "$SCHEME"
-          echo "Projet Xcode : $PROJ | Scheme : $SCHEME"
-          xcodebuild \
-            -project "$PROJ" \
-            -scheme "$SCHEME" \
-            -configuration debug \
-            -sdk iphoneos \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath "$PWD/build-ios-derived" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=NO \
-            DEVELOPMENT_TEAM="" \
-            build
+        run: npx tauri ios build --debug --ci --no-sign --target aarch64
 
       - name: Package app-ios-unsigned.ipa
         run: |
-          mkdir -p build-output/Payload
-          APP_DIR=$(find "$PWD/build-ios-derived/Build/Products" -name "*.app" -type d | head -n 1)
-          if [ -z "$APP_DIR" ]; then
-            echo "Erreur : aucun bundle .app généré."
-            exit 1
+          mkdir -p build-output
+          IPA_FILE=$(find src-tauri/gen/apple/build -name "*.ipa" -type f | head -n 1)
+          if [ -n "$IPA_FILE" ]; then
+            echo "IPA trouvé : $IPA_FILE"
+            cp "$IPA_FILE" build-output/app-ios-unsigned.ipa
+          else
+            mkdir -p build-output/Payload
+            APP_DIR=$(find src-tauri/gen/apple/build -name "*.app" -type d | head -n 1)
+            if [ -z "$APP_DIR" ]; then
+              echo "Erreur : aucun bundle .app ou .ipa généré."
+              find src-tauri/gen/apple -maxdepth 4
+              exit 1
+            fi
+            echo "Bundle trouvé : $APP_DIR"
+            cp -R "$APP_DIR" build-output/Payload/
+            (cd build-output && zip -qr app-ios-unsigned.ipa Payload)
           fi
-          echo "Bundle trouvé : $APP_DIR"
-          cp -R "$APP_DIR" build-output/Payload/
-          (cd build-output && zip -qr app-ios-unsigned.ipa Payload)
           ls -lh build-output/app-ios-unsigned.ipa
 
       - name: Upload Unsigned iOS IPA Artifact
